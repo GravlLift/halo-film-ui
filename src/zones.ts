@@ -159,6 +159,17 @@ export function drawZones(
         ctx.stroke();
         ctx.restore();
       }
+      const occupants = new Set(
+        zone.inside?.filter((team) => team !== undefined) ?? [],
+      );
+      if (occupants.size === 1) {
+        const [occupyingTeam] = occupants;
+        path();
+        ctx.strokeStyle = colorFor(occupyingTeam);
+        ctx.lineWidth = 4;
+        ctx.globalAlpha = 1;
+        ctx.stroke();
+      }
       const progress = Math.min(
         1,
         Math.max(

@@ -232,7 +232,10 @@ describe('replay map layers', () => {
       [],
       (x, y) => [x, y],
       1,
-      [],
+      [
+        { zone: 0, owner: 0, progress: 0, inside: [0] },
+        { zone: 1, owner: 1, progress: 0, inside: [1] },
+      ],
       { width: 100, height: 100 },
       { activeHill: 1, controllingTeam: 0, progress: [] },
       renderer,
@@ -241,6 +244,7 @@ describe('replay map layers', () => {
     assert.equal(draws[1][3][0].phase, 'controlled');
     assert.equal(draws[1][3][0].capturing, 0);
     assert.equal(draws[1][3][0].progress, 1);
+    assert.deepEqual(draws[1][3][0].inside, [1]);
   });
 
   it('composes the map at device resolution while keeping CSS-pixel framing', () => {

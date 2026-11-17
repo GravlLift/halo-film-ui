@@ -59,7 +59,9 @@ export function drawReplayZones(
     if (objective.role === 'flag_spawn' || objective.role === 'oddball_spawn')
       continue;
     const state =
-      objective.role === 'strongholds_zone' ? states[zoneIndex++] : undefined;
+      objective.role === 'strongholds_zone' || objective.role === 'hill'
+        ? states[zoneIndex++]
+        : undefined;
     const currentHill = objective.role === 'hill' ? hillIndex++ : -1;
     const active = hill !== undefined && hill.activeHill === currentHill;
     const zone: ZoneNow = {
@@ -82,8 +84,11 @@ export function drawReplayZones(
       capturing:
         state?.capturingTeam ?? (active ? hill?.controllingTeam : undefined),
       progress:
-        state?.progress ??
-        (active && hill?.controllingTeam !== undefined ? 1 : 0),
+        objective.role === 'hill'
+          ? active && hill?.controllingTeam !== undefined
+            ? 1
+            : 0
+          : (state?.progress ?? 0),
       shape: {
         cylinder: true,
         a: objective.radius ?? 0.005,

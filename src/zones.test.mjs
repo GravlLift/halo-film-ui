@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { TEAM } from './tokens.ts';
 import { drawZones } from './zones.ts';
 
 function context() {
@@ -9,7 +10,15 @@ function context() {
     {
       get(target, name) {
         if (name in target) return target[name];
-        return (...args) => calls.push({ name, args });
+        return (...args) =>
+          calls.push({
+            name,
+            args,
+            fillStyle: target.fillStyle,
+            strokeStyle: target.strokeStyle,
+            globalAlpha: target.globalAlpha,
+            lineWidth: target.lineWidth,
+          });
       },
       set(target, name, value) {
         target[name] = value;
@@ -73,6 +82,38 @@ describe('drawZones', () => {
           name === 'arc' && args[2] === 20 && args[4] - args[3] === Math.PI,
       ),
     );
+  });
+
+  it('highlights an occupied zone while retaining its contested hatch', () => {
+    const { ctx, calls } = context();
+    drawZones(
+      ctx,
+      (x, y) => [x, y],
+      1,
+      [
+        {
+          x: 50,
+          y: 50,
+          phase: 'live',
+          owner: -1,
+          contested: true,
+          inside: [1, 1],
+          shape: { cylinder: true, a: 10, b: 10, angle: 0 },
+        },
+      ],
+      { width: 100, height: 100 },
+    );
+
+    assert.ok(
+      calls.some(
+        ({ name, strokeStyle, globalAlpha, lineWidth }) =>
+          name === 'stroke' &&
+          strokeStyle === TEAM[1] &&
+          globalAlpha === 1 &&
+          lineWidth === 4,
+      ),
+    );
+    assert.ok(calls.some(({ name }) => name === 'clip'));
   });
 
   it('maps rotated box corners through the caller transform', () => {
