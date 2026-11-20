@@ -8,6 +8,7 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./film/*": "./src/film/*.ts",
     "./zones": "./src/zones.ts",
     "./floor": "./src/floor.ts",
     "./markers": "./src/markers.ts",
@@ -28,5 +29,8 @@
   "devDependencies": {
     "tsx": "^4.21.0",
     "typescript": "^5.9.2"
+  },
+  "dependencies": {
+    "@gravllift/halo-helpers": "0.0.0"
   }
 }
