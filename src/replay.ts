@@ -56,10 +56,11 @@ export function drawReplay(
   if (canvas.width !== backingWidth) canvas.width = backingWidth;
   if (canvas.height !== backingHeight) canvas.height = backingHeight;
   ctx.setTransform(backingWidth / width, 0, 0, backingHeight / height, 0, 0);
-  const { toScreen, scale } = mapTransform(
+  const { toScreen, scaleX } = mapTransform(
     background?.content ?? replay.bounds,
     size,
     view,
+    background?.xToYUnitRatio,
   );
   ctx.fillStyle = '#111';
   ctx.fillRect(0, 0, width, height);
@@ -93,16 +94,26 @@ export function drawReplay(
     objectives,
     teamColors,
     toScreen,
-    scale,
+    scaleX,
     replay.zones(timeMs),
     { width, height },
     hill,
     renderer,
+    background?.xToYUnitRatio,
   );
   drawProjectiles(ctx, projectiles, timeMs, toScreen, (actor) =>
     actor === undefined ? '#d4d4d8' : playerColor(replay, actor, teamColors),
   );
-  drawPlayers(ctx, toScreen, replay, points, timeMs, teamColors, killFeed);
+  drawPlayers(
+    ctx,
+    toScreen,
+    replay,
+    points,
+    timeMs,
+    teamColors,
+    killFeed,
+    background?.xToYUnitRatio,
+  );
   drawObjectives(ctx, toScreen, replay.objectives(timeMs), teamColors);
   if (hill) drawHillProgress(ctx, hill, teamColors, width);
   const roundScores = replay

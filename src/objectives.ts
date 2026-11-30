@@ -47,7 +47,10 @@ export function drawReplayZones(
   view: { width: number; height: number },
   hill?: HillProgress,
   renderer: MapRenderer = defaultRenderer,
+  xToYUnitRatio = 1,
 ): void {
+  const ratio =
+    Number.isFinite(xToYUnitRatio) && xToYUnitRatio > 0 ? xToYUnitRatio : 1;
   for (let team = 0; team < 8; team++)
     renderer.setTeamColor(
       team,
@@ -92,7 +95,7 @@ export function drawReplayZones(
       shape: {
         cylinder: true,
         a: objective.radius ?? 0.005,
-        b: objective.radius ?? 0.005,
+        b: (objective.radius ?? 0.005) * ratio,
         angle: 0,
       },
     };
@@ -124,10 +127,24 @@ export function drawReplayZones(
       zone.shape =
         objective.role === 'flag_delivery' ||
         objective.role === 'stockpile_socket'
-          ? { cylinder: true, a: radius, b: radius, angle: 0 }
-          : { cylinder: false, a: radius, b: radius, angle: Math.PI / 4 };
+          ? { cylinder: true, a: radius, b: radius * ratio, angle: 0 }
+          : {
+              cylinder: false,
+              a: radius,
+              b: radius * ratio,
+              angle: Math.PI / 4,
+            };
     }
-    renderer.drawZones(ctx, transform, unit, [zone], view);
+    renderer.drawZones(
+      ctx,
+      transform,
+      unit,
+      [zone],
+      view,
+      undefined,
+      undefined,
+      ratio,
+    );
   }
 }
 

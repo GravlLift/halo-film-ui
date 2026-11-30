@@ -184,15 +184,36 @@ describe('replay map layers', () => {
       { width: 100, height: 100 },
       undefined,
       renderer,
+      2,
     );
     assert.equal(draws[0][3][0].owner, 1);
     assert.equal(draws[0][3][0].capturing, 0);
     assert.equal(draws[0][3][0].progress, 0.5);
     assert.equal(draws[0][3][0].phase, 'controlled');
+    assert.equal(draws[0][3][0].shape.b, 0.2);
+    assert.equal(draws[0][7], 2);
     assert.deepEqual(colors.slice(0, 2), [
       [0, 'red'],
       [1, 'blue'],
     ]);
+  });
+
+  it('keeps flag delivery point markers circular with calibrated axes', () => {
+    const { ctx, calls } = context();
+    drawReplayZones(
+      ctx,
+      [{ role: 'flag_delivery', point: true, x: 0.5, y: 0.5, team: 0 }],
+      [],
+      (x, y) => [x * 100, y * 100],
+      100,
+      [],
+      { width: 100, height: 100 },
+      undefined,
+      undefined,
+      2,
+    );
+    assert.ok(calls.some(({ name, args }) => name === 'arc' && args[2] === 9));
+    assert.ok(!calls.some(({ name }) => name === 'ellipse'));
   });
 
   it('keeps film-owned flags and skulls out of static map layers', () => {
@@ -315,6 +336,7 @@ describe('replay map layers', () => {
       maxY: 1,
       element,
       content: { minX: 0.25, maxX: 0.75, minY: 0.25, maxY: 0.75 },
+      xToYUnitRatio: 2,
     };
     drawReplay(
       canvas,
@@ -333,9 +355,9 @@ describe('replay map layers', () => {
     assert.deepEqual(calls.find(({ name }) => name === 'drawImage').args, [
       element,
       -252,
-      -252,
+      24,
       1104,
-      1104,
+      552,
     ]);
   });
 
@@ -397,6 +419,24 @@ describe('replay map layers', () => {
           name === 'lineTo' && args[0] === 400 && args[1] === 400,
       ),
     );
+  });
+
+  it('adjusts aim direction to the calibrated X/Y screen scale', () => {
+    const { ctx, calls } = context();
+    const point = { actor: 0, x: 50, y: 50, aimYawDeg: 45 };
+    const replay = {
+      startMs: 0,
+      actorCount: 1,
+      players: [{ actor: 0, team: 0 }],
+      at: () => [point],
+      trail: () => [],
+      graves: () => [],
+      fires: () => [],
+    };
+    drawPlayers(ctx, (x, y) => [x, y], replay, [point], 1000, ['blue'], [], 2);
+    const tip = calls.find(({ name }) => name === 'moveTo');
+    assert.ok(Math.abs(tip.args[0] - 58.94427191) < 1e-6);
+    assert.ok(Math.abs(tip.args[1] - 45.52786405) < 1e-6);
   });
 
   it('offsets carried flags and dims dropped skulls', () => {

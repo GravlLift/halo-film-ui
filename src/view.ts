@@ -22,6 +22,7 @@ export interface MapSize {
 export interface MapBackground extends MapBounds {
   element: HTMLImageElement;
   content: MapBounds;
+  xToYUnitRatio?: number;
 }
 
 export const DEFAULT_VIEW: MapView = { zoom: 1, panX: 0, panY: 0 };
@@ -47,20 +48,25 @@ export function mapTransform(
   bounds: MapBounds,
   size: MapSize,
   view: MapView = DEFAULT_VIEW,
-): { toScreen: ToScreen; scale: number } {
+  xToYUnitRatio = 1,
+): { toScreen: ToScreen; scale: number; scaleX: number } {
   const { width, height, leftInset } = size;
   const spanX = Math.max(bounds.maxX - bounds.minX, 1e-6);
   const spanY = Math.max(bounds.maxY - bounds.minY, 1e-6);
+  const xRatio =
+    Number.isFinite(xToYUnitRatio) && xToYUnitRatio > 0 ? xToYUnitRatio : 1;
+  const scaledSpanX = spanX * xRatio;
   const scale = Math.min(
-    Math.max(1, width - leftInset - 48) / spanX,
+    Math.max(1, width - leftInset - 48) / scaledSpanX,
     (height - 48) / spanY,
   );
-  const offsetX = leftInset + (width - leftInset - spanX * scale) / 2;
+  const offsetX = leftInset + (width - leftInset - scaledSpanX * scale) / 2;
   const offsetY = (height - spanY * scale) / 2;
   return {
     scale: scale * view.zoom,
+    scaleX: scale * xRatio * view.zoom,
     toScreen: (x, y) => [
-      (offsetX + (x - bounds.minX) * scale) * view.zoom + view.panX,
+      (offsetX + (x - bounds.minX) * scale * xRatio) * view.zoom + view.panX,
       (height - offsetY - (y - bounds.minY) * scale) * view.zoom + view.panY,
     ],
   };

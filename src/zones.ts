@@ -68,10 +68,28 @@ function outline(
   y: number,
   radius: number,
   progress = 1,
+  radiusY = radius,
 ) {
   ctx.beginPath();
   if (!points) {
-    ctx.arc(x, y, radius, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2);
+    if (radius === radiusY)
+      ctx.arc(
+        x,
+        y,
+        radius,
+        -Math.PI / 2,
+        -Math.PI / 2 + progress * Math.PI * 2,
+      );
+    else
+      ctx.ellipse(
+        x,
+        y,
+        radius,
+        radiusY,
+        0,
+        -Math.PI / 2,
+        -Math.PI / 2 + progress * Math.PI * 2,
+      );
     return;
   }
   const edges = points.map((from, index) => {
@@ -100,11 +118,15 @@ export function drawZones(
   view: { width: number; height: number },
   style: ZoneStyle = {},
   avoid: readonly ScreenBox[] = [],
+  xToYUnitRatio = 1,
 ): void {
   const text = style.text ?? '#ffffff';
   const muted = style.muted ?? '#d4d4d8';
   const background = style.bg ?? '#111111';
   const family = style.family ?? 'sans-serif';
+  const ratio =
+    Number.isFinite(xToYUnitRatio) && xToYUnitRatio > 0 ? xToYUnitRatio : 1;
+  const scaleY = scale / ratio;
   const colorFor = (team: number | undefined) =>
     team !== undefined && team >= 0
       ? (TEAM[team % TEAM.length] ?? muted)
@@ -116,20 +138,27 @@ export function drawZones(
       const radius = zone.shape
         ? Math.max(zone.shape.a * Math.abs(scale), 4)
         : Math.max(16 * Math.abs(scale), 10);
-      const reach = zone.shape
+      const radiusY = zone.shape
+        ? Math.max(zone.shape.b * Math.abs(scaleY), 4)
+        : radius;
+      const reachX = zone.shape
         ? Math.max(zone.shape.a, zone.shape.b) * Math.abs(scale)
         : radius;
+      const reachY = zone.shape
+        ? Math.max(zone.shape.a, zone.shape.b) * Math.abs(scaleY)
+        : radiusY;
+      const reach = Math.max(reachX, reachY);
       if (
-        x + reach < 0 ||
-        y + reach < 0 ||
-        x - reach > view.width ||
-        y - reach > view.height
+        x + reachX < 0 ||
+        y + reachY < 0 ||
+        x - reachX > view.width ||
+        y - reachY > view.height
       )
         continue;
       const points = corners(zone, toScreen);
       const color = colorFor(zone.owner);
       const path = (progress = 1) =>
-        outline(ctx, points, x, y, radius, progress);
+        outline(ctx, points, x, y, radius, progress, radiusY);
       ctx.setLineDash(
         zone.phase === 'off' || zone.phase === 'countdown' ? [4, 3] : [],
       );

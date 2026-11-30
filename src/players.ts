@@ -56,6 +56,10 @@ export function playerColor(
     : '#000000';
 }
 
+function screenHeading(heading: number, xToYUnitRatio: number): number {
+  return Math.atan2(Math.sin(heading), Math.cos(heading) * xToYUnitRatio);
+}
+
 function drawKillLinks(
   ctx: CanvasRenderingContext2D,
   replay: PlayerSource,
@@ -64,6 +68,7 @@ function drawKillLinks(
   toScreen: ToScreen,
   teamColors: readonly string[],
   shooterPoint: PlayerPoint,
+  xToYUnitRatio: number,
 ): void {
   const shooter = replay.players[shooterPoint.actor];
   if (!shooter?.xuid) return;
@@ -89,9 +94,11 @@ function drawKillLinks(
     if (!target) continue;
     const [centerX, centerY] = toScreen(shooterPoint.x, shooterPoint.y);
     const [endX, endY] = toScreen(target.x, target.y);
-    const heading =
+    const heading = screenHeading(
       (-(shooterPoint.aimYawDeg ?? shooterPoint.facingYawDeg ?? 0) * Math.PI) /
-      180;
+        180,
+      xToYUnitRatio,
+    );
     ctx.save();
     ctx.strokeStyle = playerColor(replay, shooterPoint.actor, teamColors);
     ctx.globalAlpha = 1 - age / 250;
@@ -115,7 +122,10 @@ export function drawPlayers(
   timeMs: number,
   teamColors: readonly string[],
   killFeed: readonly PlayerKill[] = [],
+  xToYUnitRatio = 1,
 ): void {
+  const ratio =
+    Number.isFinite(xToYUnitRatio) && xToYUnitRatio > 0 ? xToYUnitRatio : 1;
   for (let actor = 0; actor < replay.actorCount; actor++) {
     const trail = replay.trail(actor, timeMs, 500);
     if (trail.length < 2) continue;
@@ -155,8 +165,10 @@ export function drawPlayers(
     ctx.strokeStyle = '#fff';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    const heading =
-      (-(point.aimYawDeg ?? point.facingYawDeg ?? 0) * Math.PI) / 180;
+    const heading = screenHeading(
+      (-(point.aimYawDeg ?? point.facingYawDeg ?? 0) * Math.PI) / 180,
+      ratio,
+    );
     const wing = (128 * Math.PI) / 180;
     ctx.moveTo(
       horizontal + Math.cos(heading) * 10,
@@ -178,7 +190,7 @@ export function drawPlayers(
       const shotHeading =
         shot.aimYawDeg === undefined
           ? heading
-          : (-shot.aimYawDeg * Math.PI) / 180;
+          : screenHeading((-shot.aimYawDeg * Math.PI) / 180, ratio);
       ctx.strokeStyle = playerColor(replay, point.actor, teamColors);
       ctx.globalAlpha = 1 - age;
       ctx.lineWidth = 2;
@@ -194,7 +206,16 @@ export function drawPlayers(
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
-    drawKillLinks(ctx, replay, killFeed, timeMs, toScreen, teamColors, point);
+    drawKillLinks(
+      ctx,
+      replay,
+      killFeed,
+      timeMs,
+      toScreen,
+      teamColors,
+      point,
+      ratio,
+    );
     const name = replay.players[point.actor]?.gamertag;
     if (name) {
       ctx.fillStyle = '#fff';

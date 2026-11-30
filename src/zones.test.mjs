@@ -84,6 +84,30 @@ describe('drawZones', () => {
     );
   });
 
+  it('scales elliptical zone geometry across calibrated axes', () => {
+    const { ctx, calls } = context();
+    drawZones(
+      ctx,
+      (x, y) => [x, y],
+      40,
+      [
+        {
+          x: 50,
+          y: 50,
+          phase: 'on',
+          shape: { cylinder: true, a: 2, b: 2, angle: 0 },
+        },
+      ],
+      { width: 200, height: 200 },
+      {},
+      [],
+      2,
+    );
+    const ellipse = calls.find(({ name }) => name === 'ellipse');
+    assert.equal(ellipse.args[2], 80);
+    assert.equal(ellipse.args[3], 40);
+  });
+
   it('highlights an occupied zone while retaining its contested hatch', () => {
     const { ctx, calls } = context();
     drawZones(

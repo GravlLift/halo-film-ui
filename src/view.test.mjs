@@ -20,6 +20,19 @@ describe('map viewport', () => {
     assert.deepEqual(toScreen(1, 1), [576, 84]);
   });
 
+  it('uses the calibrated axis ratio when fitting normalized map bounds', () => {
+    const { toScreen, scale, scaleX } = mapTransform(
+      { minX: 0, maxX: 1, minY: 0, maxY: 1 },
+      { width: 600, height: 600, leftInset: 0 },
+      DEFAULT_VIEW,
+      2,
+    );
+    assert.equal(scale, 276);
+    assert.equal(scaleX, 552);
+    assert.deepEqual(toScreen(0, 0), [24, 438]);
+    assert.deepEqual(toScreen(1, 1), [576, 162]);
+  });
+
   it('zooms around a fixed screen point and respects the existing limits', () => {
     assert.deepEqual(zoomAbout(DEFAULT_VIEW, 2, 100, 150), {
       zoom: 2,
