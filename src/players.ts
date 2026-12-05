@@ -7,6 +7,7 @@ export interface PlayerPoint {
   aimYawDeg?: number;
   facingYawDeg?: number;
   shield?: number;
+  camouflaged?: boolean;
 }
 
 export interface PlayerGrave {
@@ -183,8 +184,10 @@ export function drawPlayers(
       vertical + Math.sin(heading - wing) * 7.5,
     );
     ctx.closePath();
+    ctx.globalAlpha = point.camouflaged ? 0.4 : 1;
     ctx.fill();
     ctx.stroke();
+    ctx.globalAlpha = 1;
     for (const shot of replay.fires(point.actor, timeMs - 250, timeMs)) {
       const age = (timeMs - shot.timeMs) / 250;
       const shotHeading =

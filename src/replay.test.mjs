@@ -34,6 +34,46 @@ function context() {
 }
 
 describe('replay map layers', () => {
+  it('draws a Shroud Screen circle after landing until its expiry', () => {
+    const projectile = {
+      lingering: { untilMs: 8000, radius: 0.035 },
+      flight: {
+        points: [{ timeMs: 0, x: 0.2, y: 0.3 }],
+        explodes: false,
+        detonation: { timeMs: 1000, x: 0.4, y: 0.5 },
+      },
+    };
+    for (const [timeMs, visible] of [
+      [2000, true],
+      [7500, true],
+      [8000, false],
+    ]) {
+      const { ctx, calls } = context();
+      ctx.globalAlpha = 1;
+      drawProjectiles(
+        ctx,
+        [projectile],
+        timeMs,
+        (x, y) => [x * 100, y * 100],
+        () => 'red',
+      );
+      const circles = calls.filter(({ name }) => name === 'arc');
+      assert.equal(circles.length, visible ? 1 : 0);
+      if (visible) {
+        assert.equal(circles[0].args[0], 40);
+        assert.equal(circles[0].args[1], 50);
+        assert.ok(Math.abs(circles[0].args[2] - 3.5) < 1e-10);
+        assert.ok(
+          calls.some(
+            ({ name, color, alpha }) =>
+              name === 'fill' && color === '#7fb8ff' && alpha > 0,
+          ),
+        );
+      }
+      assert.equal(ctx.globalAlpha, 1);
+    }
+  });
+
   it('draws visible world items and riders while avoiding overlapping labels', () => {
     const { ctx, calls } = context();
     ctx.measureText = (text) => ({ width: text.length * 5 });
@@ -390,6 +430,59 @@ describe('replay map layers', () => {
       calls.some(
         ({ name, args, color }) =>
           name === 'fillRect' && color === '#c084fc' && args[2] === 10,
+      ),
+    );
+  });
+
+  it('dims only the triangle of a camouflaged player', () => {
+    const { ctx, calls } = context();
+    const point = { actor: 0, x: 10, y: 20, shield: 1, camouflaged: true };
+    const replay = {
+      startMs: 0,
+      actorCount: 1,
+      players: [{ actor: 0, team: 0, gamertag: 'Spartan' }],
+      at: () => [point],
+      trail: () => [],
+      graves: () => [],
+      fires: () => [],
+    };
+    drawPlayers(ctx, (x, y) => [x, y], replay, [point], 1000, ['blue']);
+    assert.equal(calls.find(({ name }) => name === 'fill').alpha, 0.4);
+    assert.equal(calls.find(({ name }) => name === 'stroke').alpha, 0.4);
+    assert.equal(calls.find(({ name }) => name === 'fillText').alpha, 1);
+    assert.ok(
+      !calls.some(
+        ({ name, color }) => name === 'fillRect' && color === '#c084fc',
+      ),
+    );
+    assert.equal(
+      calls.find(
+        ({ name, color }) => name === 'fillRect' && color === '#38bdf8',
+      ).alpha,
+      1,
+    );
+  });
+
+  it('still displays a real overshield while camouflaged', () => {
+    const { ctx, calls } = context();
+    const point = { actor: 0, x: 10, y: 20, shield: 1.5, camouflaged: true };
+    const replay = {
+      startMs: 0,
+      actorCount: 1,
+      players: [{ actor: 0, team: 0 }],
+      at: () => [point],
+      trail: () => [],
+      graves: () => [],
+      fires: () => [],
+    };
+    drawPlayers(ctx, (x, y) => [x, y], replay, [point], 1000, ['blue']);
+    assert.ok(
+      calls.some(
+        ({ name, color, args, alpha }) =>
+          name === 'fillRect' &&
+          color === '#c084fc' &&
+          args[2] === 10 &&
+          alpha === 1,
       ),
     );
   });

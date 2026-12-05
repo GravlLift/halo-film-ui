@@ -84,6 +84,35 @@ describe('drawZones', () => {
     );
   });
 
+  it('draws only the progressive outline when a capturing team occupies the zone', () => {
+    const { ctx, calls } = context();
+    drawZones(
+      ctx,
+      (x, y) => [x, y],
+      1,
+      [
+        {
+          x: 50,
+          y: 50,
+          phase: 'controlled',
+          owner: 0,
+          capturing: 1,
+          progress: 0.5,
+          inside: [1],
+          shape: { cylinder: true, a: 10, b: 10, angle: 0 },
+        },
+      ],
+      { width: 100, height: 100 },
+    );
+    const boldStrokes = calls.filter(
+      ({ name, lineWidth }) => name === 'stroke' && lineWidth === 4,
+    );
+    assert.equal(boldStrokes.length, 1);
+    assert.equal(boldStrokes[0].strokeStyle, TEAM[1]);
+    const arcs = calls.filter(({ name }) => name === 'arc');
+    assert.equal(arcs.at(-1).args[4] - arcs.at(-1).args[3], Math.PI);
+  });
+
   it('scales elliptical zone geometry across calibrated axes', () => {
     const { ctx, calls } = context();
     drawZones(

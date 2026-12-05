@@ -191,7 +191,7 @@ export function drawZones(
       const occupants = new Set(
         zone.inside?.filter((team) => team !== undefined) ?? [],
       );
-      if (occupants.size === 1) {
+      if (occupants.size === 1 && zone.capturing === undefined) {
         const [occupyingTeam] = occupants;
         path();
         ctx.strokeStyle = colorFor(occupyingTeam);
