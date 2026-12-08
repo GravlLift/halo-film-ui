@@ -14,11 +14,11 @@ export function drawHillProgress(
   hill: HillProgress,
   teamColors: readonly string[],
   canvasWidth: number,
+  top = 10,
 ): void {
   const barWidth = 120;
   const barHeight = 8;
   const gap = 12;
-  const top = 10;
   const bars = [...hill.progress].sort(
     (first, second) => first.team - second.team,
   );
@@ -38,10 +38,10 @@ export function drawRoundScores(
   scores: readonly RoundScore[],
   teamColors: readonly string[],
   canvasWidth: number,
+  top = 10,
 ): void {
   const width = 60;
   const gap = 12;
-  const top = 10;
   const sorted = [...scores].sort((first, second) => first.team - second.team);
   const total = sorted.length * width + (sorted.length - 1) * gap;
   ctx.font = 'bold 18px sans-serif';

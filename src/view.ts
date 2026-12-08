@@ -17,6 +17,8 @@ export interface MapSize {
   width: number;
   height: number;
   leftInset: number;
+  rightInset?: number;
+  topInset?: number;
 }
 
 export interface MapBackground extends MapBounds {
@@ -50,18 +52,20 @@ export function mapTransform(
   view: MapView = DEFAULT_VIEW,
   xToYUnitRatio = 1,
 ): { toScreen: ToScreen; scale: number; scaleX: number } {
-  const { width, height, leftInset } = size;
+  const { width, height, leftInset, rightInset = 0, topInset = 0 } = size;
+  const fitWidth = width - leftInset - rightInset;
+  const fitHeight = height - topInset;
   const spanX = Math.max(bounds.maxX - bounds.minX, 1e-6);
   const spanY = Math.max(bounds.maxY - bounds.minY, 1e-6);
   const xRatio =
     Number.isFinite(xToYUnitRatio) && xToYUnitRatio > 0 ? xToYUnitRatio : 1;
   const scaledSpanX = spanX * xRatio;
   const scale = Math.min(
-    Math.max(1, width - leftInset - 48) / scaledSpanX,
-    (height - 48) / spanY,
+    Math.max(1, fitWidth - 48) / scaledSpanX,
+    Math.max(1, fitHeight - 48) / spanY,
   );
-  const offsetX = leftInset + (width - leftInset - scaledSpanX * scale) / 2;
-  const offsetY = (height - spanY * scale) / 2;
+  const offsetX = leftInset + (fitWidth - scaledSpanX * scale) / 2;
+  const offsetY = (fitHeight - spanY * scale) / 2;
   return {
     scale: scale * view.zoom,
     scaleX: scale * xRatio * view.zoom,

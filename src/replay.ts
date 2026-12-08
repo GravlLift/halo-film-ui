@@ -80,7 +80,14 @@ export function drawReplay(
       { width, height },
       [
         { x: 0, y: 0, w: size.leftInset, h: height },
-        { x: width / 2 - 160, y: 0, w: 320, h: 40 },
+        {
+          x: width - (size.rightInset ?? 0),
+          y: 0,
+          w: size.rightInset ?? 0,
+          h: height,
+        },
+        { x: 0, y: 0, w: width, h: size.topInset ?? 0 },
+        { x: width / 2 - 160, y: size.topInset ?? 0, w: 320, h: 40 },
         ...points.map((point) => {
           const [horizontal, vertical] = toScreen(point.x, point.y);
           return { x: horizontal - 50, y: vertical - 30, w: 100, h: 60 };
@@ -115,7 +122,8 @@ export function drawReplay(
     background?.xToYUnitRatio,
   );
   drawObjectives(ctx, toScreen, replay.objectives(timeMs), teamColors);
-  if (hill) drawHillProgress(ctx, hill, teamColors, width);
+  const overlayTop = (size.topInset ?? 0) + 10;
+  if (hill) drawHillProgress(ctx, hill, teamColors, width, overlayTop);
   const roundScores = replay
     .scores(timeMs)
     .flatMap(({ team, roundScore }) =>
@@ -124,5 +132,5 @@ export function drawReplay(
         : [],
     );
   if (roundScores.length > 0)
-    drawRoundScores(ctx, roundScores, teamColors, width);
+    drawRoundScores(ctx, roundScores, teamColors, width, overlayTop);
 }
