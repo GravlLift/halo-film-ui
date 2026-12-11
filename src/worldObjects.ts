@@ -11,6 +11,7 @@ export interface WorldObjectNow {
   team?: number;
   riders?: readonly number[];
   dropped?: boolean;
+  spawnInMs?: number;
 }
 
 export function drawWorldObjects(
@@ -37,7 +38,9 @@ export function drawWorldObjects(
           vertical > view.height + 30)
       )
         continue;
-      ctx.globalAlpha = object.kind === 'object' ? 0.4 : 0.9;
+      const spawnInMs = object.spawnInMs ?? 0;
+      const spawning = spawnInMs > 0;
+      ctx.globalAlpha = spawning || object.kind === 'object' ? 0.4 : 0.9;
       ctx.strokeStyle = '#111111';
       ctx.lineWidth = 2;
       ctx.fillStyle =
@@ -71,6 +74,22 @@ export function drawWorldObjects(
         );
       ctx.fill();
       ctx.stroke();
+      if (spawning) {
+        const countdown = `${Math.ceil(spawnInMs / 1000)}s`;
+        const width = ctx.measureText(countdown).width + 4;
+        labels.push({
+          x: horizontal - width / 2,
+          y: vertical + 8,
+          w: width,
+          h: 13,
+        });
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#111111';
+        ctx.fillStyle = '#f4f4f5';
+        ctx.strokeText(countdown, horizontal, vertical + 21);
+        ctx.fillText(countdown, horizontal, vertical + 21);
+      }
       if (!object.label || object.kind === 'object') continue;
       const text = object.riders?.length
         ? `${object.label} (${object.riders.length})`

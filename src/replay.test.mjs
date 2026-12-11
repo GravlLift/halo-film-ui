@@ -34,6 +34,44 @@ function context() {
 }
 
 describe('replay map layers', () => {
+  it('dims incoming pickups and draws a countdown below their unchanged icon', () => {
+    for (const spawnInMs of [30000, 1001, 1, undefined]) {
+      const { ctx, calls } = context();
+      ctx.measureText = (text) => ({ width: text.length * 5 });
+      drawWorldObjects(ctx, (x, y) => [x, y], [
+        {
+          id: 'camo',
+          tag: 0xe7be9f5c,
+          kind: 'equipment',
+          x: 50,
+          y: 50,
+          label: 'Active Camo',
+          spawnInMs,
+        },
+      ]);
+      assert.deepEqual(
+        calls.find(({ name }) => name === 'rect').args,
+        [46, 46, 8, 8],
+      );
+      assert.equal(
+        calls.find(({ name }) => name === 'fill').alpha,
+        spawnInMs ? 0.4 : 0.9,
+      );
+      const countdown = calls.filter(
+        ({ name, args }) => name === 'fillText' && args[2] > 50,
+      );
+      assert.deepEqual(
+        countdown.map(({ args }) => args),
+        spawnInMs ? [[`${Math.ceil(spawnInMs / 1000)}s`, 50, 71]] : [],
+      );
+      assert.ok(
+        calls.some(
+          ({ name, args }) => name === 'fillText' && args[0] === 'Active Camo',
+        ),
+      );
+    }
+  });
+
   it('draws a Shroud Screen circle after landing until its expiry', () => {
     const projectile = {
       lingering: { untilMs: 8000, radius: 0.035 },
